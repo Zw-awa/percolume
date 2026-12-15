@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppState, Cell } from "./types";
+import { CompletionCelebration } from "./components/CompletionCelebration";
 import { defaultState } from "./lib/defaultState";
 import { loadState, saveState } from "./lib/storage";
 import {
@@ -31,6 +32,8 @@ export default function App() {
   const [selected, setSelected] = useState<Cell | null>(null);
   const [detailNote, setDetailNote] = useState("");
   const [entryNote, setEntryNote] = useState("");
+  const [celebrationBurst, setCelebrationBurst] = useState(0);
+  const previousCellCountRef = useRef<number | null>(null);
 
   useEffect(() => {
     loadState().then((loaded) => {
@@ -62,10 +65,26 @@ export default function App() {
   }, [ready, state.window.clickThrough]);
 
   const total = state.size * state.size;
+  const litCellCount = state.cells.filter((cell) => !cell.pending).length;
   const path = useMemo(
     () => new Set(breakthrough(state.size, state.cells)),
     [state.size, state.cells],
   );
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const previousCount = previousCellCountRef.current;
+    if (
+      previousCount !== null &&
+      previousCount < total &&
+      litCellCount >= total
+    ) {
+      setCelebrationBurst((burst) => burst + 1);
+    }
+
+    previousCellCountRef.current = litCellCount;
+  }, [litCellCount, ready, total]);
 
   const addProgress = () => {
     if (state.cells.length >= total) return;
@@ -200,6 +219,7 @@ export default function App() {
         </header>
 
         <main className="island-main">
+          <CompletionCelebration burst={celebrationBurst} />
           <div
             className="contribution-grid"
             style={{ "--n": state.size } as React.CSSProperties}

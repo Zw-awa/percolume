@@ -161,6 +161,22 @@ export default function App() {
     openSettings();
   };
 
+  const resetProgress = () => {
+    const confirmed = window.confirm(
+      "清空全部记录并重新开始？此操作无法撤销。",
+    );
+    if (!confirmed) return;
+
+    setSelected(null);
+    setEntryNote("");
+    setState((current) => ({
+      ...current,
+      cells: [],
+      days: {},
+      streak: 0,
+    }));
+  };
+
   if (!ready) return <main className="loading" aria-label="正在加载" />;
 
   return (
@@ -466,6 +482,10 @@ export default function App() {
               }
             >
               重新洗牌
+            </button>
+
+            <button className="danger" onClick={resetProgress}>
+              清空并重新开始
             </button>
           </aside>
         )}

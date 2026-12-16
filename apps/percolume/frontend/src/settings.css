@@ -78,3 +78,20 @@
 .click-through-warning {
   color: #a35b17 !important;
 }
+
+.settings-panel .danger {
+  padding: 8px 10px;
+  color: #ffffff;
+  background: #d96860;
+  border: 1px solid #c95b54;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(174, 70, 63, 0.18);
+}
+
+.settings-panel .danger:hover,
+.settings-panel .danger:focus-visible {
+  color: #ffffff;
+  background: #c95b54;
+  outline: 2px solid rgba(217, 104, 96, 0.28);
+  outline-offset: 1px;
+}

@@ -298,195 +298,197 @@ export default function App() {
               </button>
             </header>
 
-            <label>
-              目标名称
-              <input
-                value={state.goal}
-                onChange={(event) =>
-                  setState({ ...state, goal: event.target.value })
-                }
-              />
-            </label>
+            <div className="settings-scroll">
+              <label>
+                目标名称
+                <input
+                  value={state.goal}
+                  onChange={(event) =>
+                    setState({ ...state, goal: event.target.value })
+                  }
+                />
+              </label>
 
-            <label>
-              本次备注
-              <input
-                value={entryNote}
-                maxLength={120}
-                onChange={(event) => setEntryNote(event.target.value)}
-                placeholder="可选"
-              />
-            </label>
+              <label>
+                本次备注
+                <input
+                  value={entryNote}
+                  maxLength={120}
+                  onChange={(event) => setEntryNote(event.target.value)}
+                  placeholder="可选"
+                />
+              </label>
 
-            <button
-              className="primary"
-              onClick={addProgress}
-              disabled={state.cells.length >= total}
-            >
-              记录一次投入
-            </button>
+              <button
+                className="primary"
+                onClick={addProgress}
+                disabled={state.cells.length >= total}
+              >
+                记录一次投入
+              </button>
 
-            <label>
-              网格尺寸
-              <input
-                type="number"
-                min="1"
-                max={compactGridSize}
-                value={state.size}
-                onChange={(event) =>
+              <label>
+                网格尺寸
+                <input
+                  type="number"
+                  min="1"
+                  max={compactGridSize}
+                  value={state.size}
+                  onChange={(event) =>
+                    setState({
+                      ...state,
+                      size: Math.max(
+                        1,
+                        Math.min(compactGridSize, Number(event.target.value) || 1),
+                      ),
+                      cells: [],
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                每次点亮格数
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={state.settings.cellsPerEntry}
+                  onChange={(event) =>
+                    patchSettings({
+                      cellsPerEntry: Math.max(
+                        1,
+                        Math.min(100, Number(event.target.value) || 1),
+                      ),
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                贡献颜色
+                <input
+                  type="color"
+                  value={state.settings.color}
+                  onChange={(event) => patchSettings({ color: event.target.value })}
+                />
+              </label>
+
+              <label>
+                记录单位
+                <select
+                  value={state.settings.unit}
+                  onChange={(event) =>
+                    patchSettings({
+                      unit: event.target.value as "minutes" | "times",
+                    })
+                  }
+                >
+                  <option value="times">次数</option>
+                  <option value="minutes">分钟</option>
+                </select>
+              </label>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={state.settings.showCellDetails}
+                  onChange={(event) =>
+                    patchSettings({ showCellDetails: event.target.checked })
+                  }
+                />
+                显示格子备注
+              </label>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={state.settings.showNoteSummary}
+                  onChange={(event) =>
+                    patchSettings({ showNoteSummary: event.target.checked })
+                  }
+                />
+                显示备注摘要
+              </label>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={state.settings.delayedLighting}
+                  onChange={(event) =>
+                    patchSettings({ delayedLighting: event.target.checked })
+                  }
+                />
+                延迟到次日点亮
+              </label>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={state.settings.decay}
+                  onChange={(event) =>
+                    patchSettings({ decay: event.target.checked })
+                  }
+                />
+                启用随机衰减
+              </label>
+
+              <label>
+                衰减周期
+                <input
+                  type="number"
+                  min="1"
+                  max="365"
+                  value={state.settings.decayThreshold}
+                  onChange={(event) =>
+                    patchSettings({
+                      decayThreshold: Math.max(
+                        1,
+                        Math.min(365, Number(event.target.value) || 1),
+                      ),
+                    })
+                  }
+                />
+              </label>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={state.window.alwaysOnTop}
+                  onChange={(event) =>
+                    void patchWindow({ alwaysOnTop: event.target.checked })
+                  }
+                />
+                始终置顶
+              </label>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={state.window.clickThrough}
+                  onChange={(event) =>
+                    void patchWindow({ clickThrough: event.target.checked })
+                  }
+                />
+                透明区域穿透
+              </label>
+
+              <button
+                className="secondary"
+                onClick={() =>
                   setState({
                     ...state,
-                    size: Math.max(
-                      1,
-                      Math.min(compactGridSize, Number(event.target.value) || 1),
-                    ),
-                    cells: [],
-                  })
-                }
-              />
-            </label>
-
-            <label>
-              每次点亮格数
-              <input
-                type="number"
-                min="1"
-                max="100"
-                value={state.settings.cellsPerEntry}
-                onChange={(event) =>
-                  patchSettings({
-                    cellsPerEntry: Math.max(
-                      1,
-                      Math.min(100, Number(event.target.value) || 1),
-                    ),
-                  })
-                }
-              />
-            </label>
-
-            <label>
-              贡献颜色
-              <input
-                type="color"
-                value={state.settings.color}
-                onChange={(event) => patchSettings({ color: event.target.value })}
-              />
-            </label>
-
-            <label>
-              记录单位
-              <select
-                value={state.settings.unit}
-                onChange={(event) =>
-                  patchSettings({
-                    unit: event.target.value as "minutes" | "times",
+                    cells: reshuffleCells(state.size, state.cells),
                   })
                 }
               >
-                <option value="times">次数</option>
-                <option value="minutes">分钟</option>
-              </select>
-            </label>
+                重新洗牌
+              </button>
 
-            <label className="settings-check">
-              <input
-                type="checkbox"
-                checked={state.settings.showCellDetails}
-                onChange={(event) =>
-                  patchSettings({ showCellDetails: event.target.checked })
-                }
-              />
-              显示格子备注
-            </label>
-
-            <label className="settings-check">
-              <input
-                type="checkbox"
-                checked={state.settings.showNoteSummary}
-                onChange={(event) =>
-                  patchSettings({ showNoteSummary: event.target.checked })
-                }
-              />
-              显示备注摘要
-            </label>
-
-            <label className="settings-check">
-              <input
-                type="checkbox"
-                checked={state.settings.delayedLighting}
-                onChange={(event) =>
-                  patchSettings({ delayedLighting: event.target.checked })
-                }
-              />
-              延迟到次日点亮
-            </label>
-
-            <label className="settings-check">
-              <input
-                type="checkbox"
-                checked={state.settings.decay}
-                onChange={(event) =>
-                  patchSettings({ decay: event.target.checked })
-                }
-              />
-              启用随机衰减
-            </label>
-
-            <label>
-              衰减周期
-              <input
-                type="number"
-                min="1"
-                max="365"
-                value={state.settings.decayThreshold}
-                onChange={(event) =>
-                  patchSettings({
-                    decayThreshold: Math.max(
-                      1,
-                      Math.min(365, Number(event.target.value) || 1),
-                    ),
-                  })
-                }
-              />
-            </label>
-
-            <label className="settings-check">
-              <input
-                type="checkbox"
-                checked={state.window.alwaysOnTop}
-                onChange={(event) =>
-                  void patchWindow({ alwaysOnTop: event.target.checked })
-                }
-              />
-              始终置顶
-            </label>
-
-            <label className="settings-check">
-              <input
-                type="checkbox"
-                checked={state.window.clickThrough}
-                onChange={(event) =>
-                  void patchWindow({ clickThrough: event.target.checked })
-                }
-              />
-              透明区域穿透
-            </label>
-
-            <button
-              className="secondary"
-              onClick={() =>
-                setState({
-                  ...state,
-                  cells: reshuffleCells(state.size, state.cells),
-                })
-              }
-            >
-              重新洗牌
-            </button>
-
-            <button className="danger" onClick={resetProgress}>
-              清空并重新开始
-            </button>
+              <button className="danger" onClick={resetProgress}>
+                清空并重新开始
+              </button>
+            </div>
           </aside>
         )}
       </div>

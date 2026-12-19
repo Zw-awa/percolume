@@ -20,31 +20,6 @@ export function reshuffleCells(size: number, cells: Cell[], random = Math.random
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
   return cells.map((cell, index) => slots[index] === undefined ? cell : { ...cell, index: slots[index] });
 }
-export function breakthrough(size: number, cells: Cell[]): number[] {
-  if (!Number.isInteger(size) || size < 1) return [];
-  const limit = size * size;
-  const lit = new Set(cells.filter(cell => !cell.pending && Number.isInteger(cell.index) && cell.index >= 0 && cell.index < limit).map(cell => cell.index));
-  const queue = [...lit].filter(index => index < size);
-  const parent = new Map<number, number | null>(queue.map(index => [index, null]));
-  for (let head = 0; head < queue.length; head++) {
-    const current = queue[head];
-    if (current >= size * (size - 1)) {
-      const path: number[] = [];
-      let cursor: number | null = current;
-      while (cursor !== null) { path.push(cursor); cursor = parent.get(cursor) ?? null; }
-      return path.reverse();
-    }
-    const row = Math.floor(current / size), col = current % size;
-    const neighbors = [current - size, current + size, col ? current - 1 : -1, col < size - 1 ? current + 1 : -1];
-    for (const next of neighbors) {
-      if (next >= 0 && next < limit && Math.abs(Math.floor(next / size) - row) + Math.abs(next % size - col) === 1 && lit.has(next) && !parent.has(next)) {
-        parent.set(next, current);
-        queue.push(next);
-      }
-    }
-  }
-  return [];
-}
 
 export function cellPushPath(
   size: number,
@@ -100,4 +75,29 @@ export function moveCellsAlongPath(cells: Cell[], path: number[]): Cell[] {
     const destination = destinationByIndex.get(cell.index);
     return destination === undefined ? cell : { ...cell, index: destination };
   });
+}
+export function breakthrough(size: number, cells: Cell[]): number[] {
+  if (!Number.isInteger(size) || size < 1) return [];
+  const limit = size * size;
+  const lit = new Set(cells.filter(cell => !cell.pending && Number.isInteger(cell.index) && cell.index >= 0 && cell.index < limit).map(cell => cell.index));
+  const queue = [...lit].filter(index => index < size);
+  const parent = new Map<number, number | null>(queue.map(index => [index, null]));
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+    if (current >= size * (size - 1)) {
+      const path: number[] = [];
+      let cursor: number | null = current;
+      while (cursor !== null) { path.push(cursor); cursor = parent.get(cursor) ?? null; }
+      return path.reverse();
+    }
+    const row = Math.floor(current / size), col = current % size;
+    const neighbors = [current - size, current + size, col ? current - 1 : -1, col < size - 1 ? current + 1 : -1];
+    for (const next of neighbors) {
+      if (next >= 0 && next < limit && Math.abs(Math.floor(next / size) - row) + Math.abs(next % size - col) === 1 && lit.has(next) && !parent.has(next)) {
+        parent.set(next, current);
+        queue.push(next);
+      }
+    }
+  }
+  return [];
 }

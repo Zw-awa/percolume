@@ -24,6 +24,7 @@ const compactGridSize = 18;
 const islandWindowWidth = 250;
 const settingsWindowWidth = 560;
 const islandWindowHeight = 350;
+const settingsWindowHeight = 520;
 
 export default function App() {
   const [state, setState] = useState<AppState>(defaultState);
@@ -144,7 +145,7 @@ export default function App() {
 
   const openSettings = () => {
     setSettingsOpen(true);
-    void setWindowSize(settingsWindowWidth, islandWindowHeight);
+    void setWindowSize(settingsWindowWidth, settingsWindowHeight);
   };
 
   const closeSettings = () => {
@@ -181,7 +182,8 @@ export default function App() {
 
   return (
     <div className={`shell ${settingsOpen ? "settings-open" : ""}`}>
-      <div className="island-content">
+      <div className="desktop-layout">
+        <div className="island-content">
         <header
           className="island-toolbar"
           data-tauri-drag-region
@@ -266,6 +268,8 @@ export default function App() {
             })}
           </div>
         </main>
+
+        </div>
 
         {settingsOpen && (
           <aside

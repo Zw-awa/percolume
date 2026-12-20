@@ -9,6 +9,15 @@
   background: transparent;
 }
 
+.desktop-layout {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: start;
+  width: max-content;
+  height: 100%;
+  gap: 2px;
+}
 .island-content {
   position: relative;
   display: grid;
@@ -94,6 +103,7 @@
   background: transparent;
   border: 0;
   border-radius: 0;
+  overflow: visible;
 }
 
 .contribution-grid {

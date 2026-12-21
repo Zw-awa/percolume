@@ -4,7 +4,7 @@
   width: 100%;
   min-height: 100vh;
   height: 100vh;
-  place-items: center start;
+  place-items: start;
   padding: 2px;
   background: transparent;
 }
@@ -200,14 +200,14 @@
 }
 
 .settings-panel {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 2px);
-  width: min(320px, calc(100vw - 20px));
-  height: 350px;
-  max-height: 350px;
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 300px;
+  height: calc(100vh - 4px);
+  max-height: none;
   padding: 22px 18px;
-  overflow-y: auto;
+  overflow: hidden;
   scrollbar-width: none;
   background: rgba(247, 250, 248, 0.96);
   border: 1px solid var(--line);

@@ -1,13 +1,11 @@
 .settings-panel {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 2px);
+  position: relative;
+  top: auto;
+  left: auto;
   width: 300px;
-  height: 350px;
-  max-height: 350px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  height: calc(100vh - 4px);
+  max-height: none;
+  overflow: hidden;
   background: transparent;
   border: 0;
   border-radius: 0;

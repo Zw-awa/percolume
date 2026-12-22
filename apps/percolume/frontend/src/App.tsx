@@ -34,6 +34,15 @@ export default function App() {
   const [detailNote, setDetailNote] = useState("");
   const [entryNote, setEntryNote] = useState("");
   const [celebrationBurst, setCelebrationBurst] = useState(0);
+  const toolbarPointerRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    onButton: boolean;
+    dragging: boolean;
+    buttonBounds: DOMRect;
+  } | null>(null);
+  const suppressToolbarClickRef = useRef(false);
   const previousCellCountRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -178,6 +187,58 @@ export default function App() {
     }));
   };
 
+  const beginToolbarDrag = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+
+    const target = event.target as HTMLElement;
+    const button = target.closest<HTMLButtonElement>("button");
+    if (!button) {
+      void startDragging();
+      return;
+    }
+
+    button.setPointerCapture(event.pointerId);
+    toolbarPointerRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      onButton: true,
+      dragging: false,
+      buttonBounds: button.getBoundingClientRect(),
+    };
+  };
+
+  const moveToolbarDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const pointer = toolbarPointerRef.current;
+    if (!pointer || pointer.pointerId !== event.pointerId || pointer.dragging) {
+      return;
+    }
+
+    const { buttonBounds } = pointer;
+    const outsideButton =
+      event.clientX < buttonBounds.left ||
+      event.clientX > buttonBounds.right ||
+      event.clientY < buttonBounds.top ||
+      event.clientY > buttonBounds.bottom;
+    if (!outsideButton) return;
+
+    pointer.dragging = true;
+    suppressToolbarClickRef.current = pointer.onButton;
+    void startDragging();
+  };
+
+  const finishToolbarDrag = () => {
+    toolbarPointerRef.current = null;
+  };
+
+  const handleToolbarClick = (event: React.MouseEvent<HTMLElement>) => {
+    if (!suppressToolbarClickRef.current) return;
+
+    suppressToolbarClickRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   if (!ready) return <main className="loading" aria-label="正在加载" />;
 
   return (
@@ -187,15 +248,11 @@ export default function App() {
         <header
           className="island-toolbar"
           data-tauri-drag-region
-          onPointerDown={(event) => {
-            const target = event.target as HTMLElement;
-            if (
-              event.button === 0 &&
-              !target.closest("button, input, select, textarea")
-            ) {
-              void startDragging();
-            }
-          }}
+          onPointerDown={beginToolbarDrag}
+          onPointerMove={moveToolbarDrag}
+          onPointerUp={finishToolbarDrag}
+          onPointerCancel={finishToolbarDrag}
+          onClickCapture={handleToolbarClick}
         >
           <span className="toolbar-spacer" data-tauri-drag-region />
           <div className="window-actions">

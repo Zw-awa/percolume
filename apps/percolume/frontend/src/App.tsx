@@ -5,7 +5,9 @@ import { defaultState } from "./lib/defaultState";
 import { loadState, saveState } from "./lib/storage";
 import {
   breakthrough,
+  cellPushPath,
   decayCells,
+  moveCellsAlongPath,
   randomProgressCells,
   reshuffleCells,
 } from "./lib/grid";
@@ -34,6 +36,16 @@ export default function App() {
   const [detailNote, setDetailNote] = useState("");
   const [entryNote, setEntryNote] = useState("");
   const [celebrationBurst, setCelebrationBurst] = useState(0);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragTargetIndex, setDragTargetIndex] = useState<number | null>(null);
+  const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  const [dragAppearance, setDragAppearance] = useState("");
+  const dragIndexRef = useRef<number | null>(null);
+  const dragTargetIndexRef = useRef<number | null>(null);
+  const cellPointerRef = useRef({ x: 0, y: 0 });
+  const longPressTimerRef = useRef<number | null>(null);
   const toolbarPointerRef = useRef<{
     pointerId: number;
     x: number;
@@ -43,6 +55,7 @@ export default function App() {
     buttonBounds: DOMRect;
   } | null>(null);
   const suppressToolbarClickRef = useRef(false);
+  const suppressCellClickRef = useRef(false);
   const previousCellCountRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -85,11 +98,7 @@ export default function App() {
     if (!ready) return;
 
     const previousCount = previousCellCountRef.current;
-    if (
-      previousCount !== null &&
-      previousCount < total &&
-      litCellCount >= total
-    ) {
+    if (previousCount !== null && previousCount < total && litCellCount >= total) {
       setCelebrationBurst((burst) => burst + 1);
     }
 
@@ -171,10 +180,140 @@ export default function App() {
     openSettings();
   };
 
-  const resetProgress = () => {
-    const confirmed = window.confirm(
-      "清空全部记录并重新开始？此操作无法撤销。",
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const finishCellDrag = () => {
+    clearLongPressTimer();
+
+    const sourceIndex = dragIndexRef.current;
+    const targetIndex = dragTargetIndexRef.current;
+    if (
+      sourceIndex !== null &&
+      targetIndex !== null &&
+      sourceIndex !== targetIndex
+    ) {
+      setState((current) => ({
+        ...current,
+        cells: moveCellsAlongPath(
+          current.cells,
+          cellPushPath(current.size, sourceIndex, targetIndex),
+        ),
+      }));
+    }
+
+    dragIndexRef.current = null;
+    dragTargetIndexRef.current = null;
+    setDraggedIndex(null);
+    setDragTargetIndex(null);
+    setDragPoint(null);
+    setDragAppearance("");
+  };
+
+  const beginCellPress = (
+    event: React.PointerEvent<HTMLButtonElement>,
+    index: number,
+    cell: Cell | undefined,
+  ) => {
+    if (event.button !== 0 || !cell) return;
+
+    clearLongPressTimer();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    cellPointerRef.current = { x: event.clientX, y: event.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      suppressCellClickRef.current = true;
+      dragIndexRef.current = index;
+      dragTargetIndexRef.current = index;
+      setDraggedIndex(index);
+      setDragTargetIndex(index);
+      setDragPoint(cellPointerRef.current);
+      setDragAppearance(
+        `${cell.pending ? "pending" : "on"} ${path.has(index) ? "path" : ""}`,
+      );
+    }, 180);
+  };
+
+  const moveDraggedCell = (event: React.PointerEvent<HTMLButtonElement>) => {
+    cellPointerRef.current = { x: event.clientX, y: event.clientY };
+    if (dragIndexRef.current === null) return;
+
+    setDragPoint(cellPointerRef.current);
+
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>("[data-cell-index]");
+    const targetIndex = Number(target?.dataset.cellIndex);
+
+    if (!Number.isInteger(targetIndex)) return;
+
+    dragTargetIndexRef.current = targetIndex;
+    setDragTargetIndex(targetIndex);
+  };
+
+  const getCellShiftStyle = (index: number) => {
+    if (draggedIndex === null || dragTargetIndex === null) return undefined;
+
+    const path = cellPushPath(state.size, draggedIndex, dragTargetIndex);
+    const pathPosition = path.indexOf(index);
+    if (pathPosition < 1) return undefined;
+
+    const destinationIndex = path[pathPosition - 1];
+
+    const cellPitch = 9;
+    const sourceRow = Math.floor(index / state.size);
+    const sourceColumn = index % state.size;
+    const destinationRow = Math.floor(destinationIndex / state.size);
+    const destinationColumn = destinationIndex % state.size;
+    const shiftColumns = destinationColumn - sourceColumn;
+    const shiftRows = destinationRow - sourceRow;
+    const cellCenterX = sourceColumn * cellPitch + 4;
+    const cellCenterY = sourceRow * cellPitch + 4;
+    const destinationCenterX = destinationColumn * cellPitch + 4;
+    const destinationCenterY = destinationRow * cellPitch + 4;
+    const grid = document.querySelector<HTMLElement>(".contribution-grid");
+    const bounds = grid?.getBoundingClientRect();
+    const pointerX = dragPoint && bounds ? dragPoint.x - bounds.left : cellCenterX;
+    const pointerY = dragPoint && bounds ? dragPoint.y - bounds.top : cellCenterY;
+    const isCurrentCollision = pathPosition === path.length - 1;
+    const travelX = cellCenterX - destinationCenterX;
+    const travelY = cellCenterY - destinationCenterY;
+    const travelLengthSquared = travelX * travelX + travelY * travelY;
+    const pointerTravelX = pointerX - destinationCenterX;
+    const pointerTravelY = pointerY - destinationCenterY;
+    const rawProgress =
+      travelLengthSquared === 0
+        ? 1
+        : (pointerTravelX * travelX + pointerTravelY * travelY) /
+          travelLengthSquared;
+    const collisionProgress = isCurrentCollision
+      ? Math.max(0, Math.min(1, rawProgress))
+      : 1;
+    const pressure = isCurrentCollision
+      ? Math.sin(collisionProgress * Math.PI)
+      : 0;
+    const squeezeX = 1 - pressure * 0.42;
+    const squeezeY = 1 + pressure * 0.3;
+    const collisionAngle = Math.atan2(
+      cellCenterY - pointerY,
+      cellCenterX - pointerX,
     );
+
+    return {
+      "--shift-x": `${shiftColumns * cellPitch * collisionProgress}px`,
+      "--shift-y": `${shiftRows * cellPitch * collisionProgress}px`,
+      "--squeeze-x": squeezeX.toFixed(3),
+      "--squeeze-y": squeezeY.toFixed(3),
+      "--soft-radius": `${3 + pressure * 3}px`,
+      "--collision-angle": `${collisionAngle}rad`,
+    } as React.CSSProperties;
+  };
+
+  const resetProgress = () => {
+    const confirmed = window.confirm("清空全部记录并重新开始？此操作无法撤销。");
     if (!confirmed) return;
 
     setSelected(null);
@@ -245,7 +384,7 @@ export default function App() {
     <div className={`shell ${settingsOpen ? "settings-open" : ""}`}>
       <div className="desktop-layout">
         <div className="island-content">
-        <header
+          <header
           className="island-toolbar"
           data-tauri-drag-region
           onPointerDown={beginToolbarDrag}
@@ -295,19 +434,38 @@ export default function App() {
 
         <main className="island-main">
           <CompletionCelebration burst={celebrationBurst} />
+          {dragPoint && (
+            <span
+              className={`cell-drag-ghost ${dragAppearance}`}
+              style={{ left: dragPoint.x, top: dragPoint.y }}
+              aria-hidden="true"
+            />
+          )}
           <div
-            className="contribution-grid"
+            className={`contribution-grid ${draggedIndex !== null ? "is-dragging-cell" : ""}`}
             style={{ "--n": state.size } as React.CSSProperties}
             aria-label="贡献格子"
           >
             {Array.from({ length: total }, (_, index) => {
               const cell = state.cells.find((item) => item.index === index);
+              const shiftStyle = getCellShiftStyle(index);
 
               return (
                 <button
                   key={index}
-                  className={`contribution-cell ${cell && !cell.pending ? "on" : ""} ${cell?.pending ? "pending" : ""} ${path.has(index) ? "path" : ""}`}
+                  data-cell-index={index}
+                  className={`contribution-cell ${cell && !cell.pending ? "on" : ""} ${cell?.pending ? "pending" : ""} ${path.has(index) ? "path" : ""} ${draggedIndex === index ? "is-drag-slot" : ""} ${shiftStyle ? "is-shifting" : ""}`}
+                  style={shiftStyle}
+                  onPointerDown={(event) => beginCellPress(event, index, cell)}
+                  onPointerMove={moveDraggedCell}
+                  onPointerUp={finishCellDrag}
+                  onPointerCancel={finishCellDrag}
                   onClick={() => {
+                    if (suppressCellClickRef.current) {
+                      suppressCellClickRef.current = false;
+                      return;
+                    }
+
                     if (
                       !cell ||
                       cell.pending ||
@@ -324,8 +482,7 @@ export default function App() {
               );
             })}
           </div>
-        </main>
-
+          </main>
         </div>
 
         {settingsOpen && (

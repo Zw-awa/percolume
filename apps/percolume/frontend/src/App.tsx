@@ -385,103 +385,103 @@ export default function App() {
       <div className="desktop-layout">
         <div className="island-content">
           <header
-          className="island-toolbar"
-          data-tauri-drag-region
-          onPointerDown={beginToolbarDrag}
-          onPointerMove={moveToolbarDrag}
-          onPointerUp={finishToolbarDrag}
-          onPointerCancel={finishToolbarDrag}
-          onClickCapture={handleToolbarClick}
-        >
-          <span className="toolbar-spacer" data-tauri-drag-region />
-          <div className="window-actions">
-            <button
-              className="window-button window-button-add"
-              onClick={addProgress}
-              disabled={state.cells.length >= total}
-              aria-label="记录一次投入"
-              title="记录一次投入"
-            >
-              <span aria-hidden="true">+</span>
-            </button>
-            <button
-              className="window-button"
-              onClick={() => void minimizeWindow()}
-              aria-label="最小化"
-              title="最小化"
-            >
-              <span aria-hidden="true">−</span>
-            </button>
-            <button
-              className="window-button"
-              onClick={toggleSettings}
-              aria-label="设置"
-              title="设置"
-              aria-expanded={settingsOpen}
-            >
-              <span aria-hidden="true">⚙</span>
-            </button>
-            <button
-              className="window-button window-button-close"
-              onClick={() => void closeWindow()}
-              aria-label="关闭"
-              title="关闭"
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-        </header>
-
-        <main className="island-main">
-          <CompletionCelebration burst={celebrationBurst} />
-          {dragPoint && (
-            <span
-              className={`cell-drag-ghost ${dragAppearance}`}
-              style={{ left: dragPoint.x, top: dragPoint.y }}
-              aria-hidden="true"
-            />
-          )}
-          <div
-            className={`contribution-grid ${draggedIndex !== null ? "is-dragging-cell" : ""}`}
-            style={{ "--n": state.size } as React.CSSProperties}
-            aria-label="贡献格子"
+            className="island-toolbar"
+            data-tauri-drag-region
+            onPointerDown={beginToolbarDrag}
+            onPointerMove={moveToolbarDrag}
+            onPointerUp={finishToolbarDrag}
+            onPointerCancel={finishToolbarDrag}
+            onClickCapture={handleToolbarClick}
           >
-            {Array.from({ length: total }, (_, index) => {
-              const cell = state.cells.find((item) => item.index === index);
-              const shiftStyle = getCellShiftStyle(index);
+            <span className="toolbar-spacer" data-tauri-drag-region />
+            <div className="window-actions">
+              <button
+                className="window-button window-button-add"
+                onClick={addProgress}
+                disabled={state.cells.length >= total}
+                aria-label="记录一次投入"
+                title="记录一次投入"
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+              <button
+                className="window-button"
+                onClick={() => void minimizeWindow()}
+                aria-label="最小化"
+                title="最小化"
+              >
+                <span aria-hidden="true">−</span>
+              </button>
+              <button
+                className="window-button"
+                onClick={toggleSettings}
+                aria-label="设置"
+                title="设置"
+                aria-expanded={settingsOpen}
+              >
+                <span aria-hidden="true">⚙</span>
+              </button>
+              <button
+                className="window-button window-button-close"
+                onClick={() => void closeWindow()}
+                aria-label="关闭"
+                title="关闭"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+          </header>
 
-              return (
-                <button
-                  key={index}
-                  data-cell-index={index}
-                  className={`contribution-cell ${cell && !cell.pending ? "on" : ""} ${cell?.pending ? "pending" : ""} ${path.has(index) ? "path" : ""} ${draggedIndex === index ? "is-drag-slot" : ""} ${shiftStyle ? "is-shifting" : ""}`}
-                  style={shiftStyle}
-                  onPointerDown={(event) => beginCellPress(event, index, cell)}
-                  onPointerMove={moveDraggedCell}
-                  onPointerUp={finishCellDrag}
-                  onPointerCancel={finishCellDrag}
-                  onClick={() => {
-                    if (suppressCellClickRef.current) {
-                      suppressCellClickRef.current = false;
-                      return;
-                    }
+          <main className="island-main">
+            <CompletionCelebration burst={celebrationBurst} />
+            {dragPoint && (
+              <span
+                className={`cell-drag-ghost ${dragAppearance}`}
+                style={{ left: dragPoint.x, top: dragPoint.y }}
+                aria-hidden="true"
+              />
+            )}
+            <div
+              className={`contribution-grid ${draggedIndex !== null ? "is-dragging-cell" : ""}`}
+              style={{ "--n": state.size } as React.CSSProperties}
+              aria-label="贡献格子"
+            >
+              {Array.from({ length: total }, (_, index) => {
+                const cell = state.cells.find((item) => item.index === index);
+                const shiftStyle = getCellShiftStyle(index);
 
-                    if (
-                      !cell ||
-                      cell.pending ||
-                      !state.settings.showCellDetails
-                    ) {
-                      return;
-                    }
+                return (
+                  <button
+                    key={index}
+                    data-cell-index={index}
+                    className={`contribution-cell ${cell && !cell.pending ? "on" : ""} ${cell?.pending ? "pending" : ""} ${path.has(index) ? "path" : ""} ${draggedIndex === index ? "is-drag-slot" : ""} ${shiftStyle ? "is-shifting" : ""}`}
+                    style={shiftStyle}
+                    onPointerDown={(event) => beginCellPress(event, index, cell)}
+                    onPointerMove={moveDraggedCell}
+                    onPointerUp={finishCellDrag}
+                    onPointerCancel={finishCellDrag}
+                    onClick={() => {
+                      if (suppressCellClickRef.current) {
+                        suppressCellClickRef.current = false;
+                        return;
+                      }
 
-                    setSelected(cell);
-                    setDetailNote(cell.note);
-                  }}
-                  aria-label={cell ? "查看贡献记录" : "未点亮格子"}
-                />
-              );
-            })}
-          </div>
+                      if (
+                        !cell ||
+                        cell.pending ||
+                        !state.settings.showCellDetails
+                      ) {
+                        return;
+                      }
+
+                      setSelected(cell);
+                      setDetailNote(cell.note);
+                    }}
+                    aria-label={cell ? "查看贡献记录" : "未点亮格子"}
+                  />
+                );
+              })}
+            </div>
           </main>
         </div>
 
